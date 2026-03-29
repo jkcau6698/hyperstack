@@ -2,26 +2,63 @@
 
 ## Available Skills
 
-| Skill | Purpose |
-|-------|---------|
-| `/hyperstack:plan` | Architecture planning — structured spec before coding |
-| `/hyperstack:review` | Two-pass code review (CRITICAL + INFORMATIONAL) |
-| `/hyperstack:investigate` | Root-cause debugging — no fixes without understanding |
-| `/hyperstack:ship` | Test, commit, push, PR pipeline |
-| `/hyperstack:autopilot` | Autonomous execution loop for well-defined tasks |
-| `/hyperstack:guard` | Safety guardrails for destructive commands |
-| `/hyperstack:focus` | Scope-lock edits to specific paths |
-| `/hyperstack:retro` | Session retrospective + pattern extraction |
+| Skill | Purpose | Default Model |
+|-------|---------|---------------|
+| `/hyperstack:plan` | Architecture planning — structured spec before coding | opus |
+| `/hyperstack:review` | Two-pass code review (CRITICAL + INFORMATIONAL) | sonnet (opus for security) |
+| `/hyperstack:investigate` | Root-cause debugging — no fixes without understanding | sonnet |
+| `/hyperstack:ship` | Test, commit, push, PR pipeline | sonnet |
+| `/hyperstack:autopilot` | Autonomous execution loop for well-defined tasks | sonnet (mixed) |
+| `/hyperstack:orchestrate` | Smart multi-agent delegation with model routing | opus (coordinator) |
+| `/hyperstack:guard` | Safety guardrails for destructive commands | any |
+| `/hyperstack:focus` | Scope-lock edits to specific paths | any |
+| `/hyperstack:retro` | Session retrospective + pattern extraction | sonnet |
 
 ## Workflow
 
 Typical sprint: `/plan` → implement → `/review` → `/ship`
 Autonomous: `/plan` → `/autopilot` → `/review` → `/ship`
+Multi-agent: `/orchestrate` → delegates subtasks with optimal models → `/review` → `/ship`
 Debugging: `/investigate` → fix → `/review` → `/ship`
 Safety-critical: `/guard` + `/focus` before any of the above
 
 ## Model Routing
 
-- **Haiku**: Quick lookups, simple edits, formatting
-- **Sonnet**: Standard implementation, debugging, tests, shipping
-- **Opus**: Architecture, planning, complex analysis, security review
+When spawning subagents via the Task tool, ALWAYS set the `model` parameter:
+
+| Tier | Model | Use For |
+|------|-------|---------|
+| LOW | `haiku` | File lookups, search, listing, reading, simple formatting |
+| MEDIUM | `sonnet` | Implementation, debugging, test writing, standard changes |
+| HIGH | `opus` | Architecture, planning, security review, complex refactors |
+
+### Routing Heuristics
+
+**Use `opus` when:**
+- Designing architecture or making system-wide decisions
+- Reviewing security-sensitive code
+- Refactoring across module boundaries
+- Multiple valid approaches need tradeoff analysis
+- A previous attempt failed and deeper reasoning is needed
+
+**Use `sonnet` when:**
+- Implementing well-defined changes (1-3 files)
+- Writing or updating tests
+- Debugging with clear stack traces
+- Following existing patterns
+
+**Use `haiku` when:**
+- Finding files, reading configs, listing exports
+- Simple renames, formatting, typo fixes
+- Answering questions by reading a single file
+- Running quick verification checks
+
+### Delegation Rules
+
+For tasks touching 4+ files or requiring mixed expertise, use `/hyperstack:orchestrate` to:
+1. Decompose into subtasks
+2. Assign optimal model tier per subtask
+3. Run independent subtasks in parallel (multiple Task calls in one message)
+4. Synthesize results and verify
+
+Do NOT over-orchestrate simple tasks. If it's < 3 files with clear changes, just do it directly.

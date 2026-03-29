@@ -4,6 +4,10 @@
       "matcher": "Bash",
       "event": "PreToolUse",
       "command": "node \"$HOME/.claude/skills/hyperstack/hooks/safety-check.mjs\" \"$TOOL_INPUT\""
+    },
+    {
+      "event": "UserPromptSubmit",
+      "command": "node \"$HOME/.claude/skills/hyperstack/hooks/complexity-detector.mjs\" \"$PROMPT\""
     }
   ]
 }

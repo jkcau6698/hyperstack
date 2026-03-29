@@ -1,89 +1,103 @@
 # Hyperstack
 
-Best-of-breed Claude Code skills combining **gstack** (sprint process) and **oh-my-claudecode** (autonomous execution).
+Best-of-breed Claude Code skills combining **gstack** (sprint process) and **oh-my-claudecode** (autonomous execution + smart model routing).
 
 ## Install (30 seconds)
 
 ```bash
-cd ~/.claude/skills 2>/dev/null || mkdir -p ~/.claude/skills && cd ~/.claude/skills
-ln -sf "/path/to/hyperstack" hyperstack
+./setup            # Symlinks skills to ~/.claude/skills/hyperstack
+./setup --hooks    # Also installs Claude Code hooks (safety + complexity detection)
+./setup --uninstall  # Remove
 ```
 
-Or run the setup script:
-
-```bash
-./setup
-```
-
-Then add this to your project's `CLAUDE.md`:
-
-```markdown
-## Hyperstack Skills
-Available: /hyperstack:plan, /hyperstack:review, /hyperstack:investigate,
-/hyperstack:ship, /hyperstack:autopilot, /hyperstack:guard, /hyperstack:focus,
-/hyperstack:retro
-```
+Then copy the `CLAUDE.md.template` content into your project's `CLAUDE.md`.
 
 ## Skills
 
-| Skill | Role | Origin |
-|-------|------|--------|
-| `/plan` | Architecture planning with structured output, test matrices, edge cases | gstack + OMC |
-| `/review` | Two-pass code review (CRITICAL + INFORMATIONAL), auto-fix mechanical issues | gstack |
-| `/investigate` | Root-cause debugging — no fixes without investigation | gstack |
-| `/ship` | Sync, test, commit, push, PR — the full ship pipeline | gstack |
-| `/autopilot` | Autonomous execution: decompose → plan → implement → verify → fix loop | OMC |
-| `/guard` | Safety mode: warn before destructive commands, require confirmation | gstack |
-| `/focus` | Scope lock: restrict edits to specific files/directories | gstack |
-| `/retro` | Session retrospective + extract reusable patterns to memory | gstack + OMC |
+| Skill | Role | Default Model | Origin |
+|-------|------|---------------|--------|
+| `/plan` | Architecture planning with structured output | opus | gstack + OMC |
+| `/review` | Two-pass code review (CRITICAL + INFORMATIONAL) | sonnet | gstack |
+| `/investigate` | Root-cause debugging — no fixes without investigation | sonnet | gstack |
+| `/ship` | Sync, test, commit, push, PR pipeline | sonnet | gstack |
+| `/autopilot` | Autonomous execution loop with verify/fix cycles | sonnet (mixed) | OMC |
+| `/orchestrate` | **Smart multi-agent delegation with model routing** | opus (coord) | OMC |
+| `/guard` | Safety mode: warn before destructive commands | any | gstack |
+| `/focus` | Scope lock: restrict edits to specific paths | any | gstack |
+| `/retro` | Session retrospective + pattern extraction | sonnet | gstack + OMC |
+
+## Smart Model Routing
+
+The core idea from oh-my-claudecode: **different tasks need different models**. Hyperstack routes automatically:
+
+```
+┌──────────────┐     ┌────────────────┐     ┌──────────────┐
+│    HAIKU     │     │    SONNET      │     │    OPUS      │
+│  (cheapest)  │     │  (balanced)    │     │  (premium)   │
+├──────────────┤     ├────────────────┤     ├──────────────┤
+│ Find files   │     │ Implement code │     │ Architecture │
+│ Read configs │     │ Write tests    │     │ Plan/design  │
+│ Simple search│     │ Debug issues   │     │ Security     │
+│ List exports │     │ Standard edits │     │ Refactoring  │
+│ Rename/format│     │ Code review    │     │ Complex bugs │
+└──────────────┘     └────────────────┘     └──────────────┘
+         ~60% cheaper           baseline          ~3x cost
+```
+
+### How It Works
+
+1. **Skill-level defaults** — Each skill specifies its recommended model tier
+2. **Complexity detection hook** — Analyzes your prompt for keywords (architecture, refactor, security → opus; find, rename, typo → haiku)
+3. **Orchestrator delegation** — `/orchestrate` decomposes tasks and assigns the optimal model to each subtask
+4. **Escalation on failure** — If a subagent fails, retry with a higher model tier before giving up
+
+### Typical Cost Savings
+
+| Workflow | All-Opus | Smart Routing | Savings |
+|----------|----------|---------------|---------|
+| Feature (plan + implement + test) | $$$$ | $$$ | ~30% |
+| Bug fix (investigate + fix + test) | $$$ | $$ | ~40% |
+| Codebase exploration | $$ | $ | ~60% |
 
 ## Sprint Workflow
 
-The skills are designed to flow in order:
+Skills flow in sprint order:
 
 ```
 /plan  →  implement  →  /review  →  /ship
-  ↑                        |
+  ↑                        │
   └── /investigate ←───────┘  (if bugs found)
 ```
 
 For fully autonomous work: `/autopilot` handles the entire loop.
 
+For multi-agent work: `/orchestrate` decomposes and delegates with smart routing.
+
 For safety-critical work: `/guard` + `/focus` before starting.
 
 After shipping: `/retro` to capture learnings.
 
-## Model Routing
+## Hooks
 
-Skills suggest optimal model selection:
+Two optional hooks (install with `./setup --hooks`):
 
-| Complexity | Model | Use For |
-|-----------|-------|---------|
-| Low | Haiku | Quick lookups, simple edits, formatting |
-| Medium | Sonnet | Standard implementation, debugging, tests |
-| High | Opus | Architecture, deep analysis, complex refactors |
+| Hook | Event | What It Does |
+|------|-------|-------------|
+| `safety-check.mjs` | PreToolUse (Bash) | Warns on destructive commands (rm -rf, force push, DROP TABLE) |
+| `complexity-detector.mjs` | UserPromptSubmit | Detects task complexity from keywords, suggests model routing |
 
-## Hooks (Optional)
-
-Copy hooks into your project:
-
-```bash
-cp hyperstack/hooks/hooks.json .claude/hooks.json
-```
-
-Provides:
-- **Pre-compact**: Saves critical state before context compression
-- **Safety check**: Warns on destructive bash commands
+Hooks warn but don't block — they inject guidance into the conversation context.
 
 ## Philosophy
 
 1. **Search before building** — Check existing code, docs, and patterns first
 2. **No fixes without investigation** — Understand the problem before changing code
-3. **User sovereignty** — AI recommends, user decides
-4. **Ship complete things** — Don't leave partial work behind
+3. **Right model for the job** — Don't pay for Opus when Haiku will do
+4. **User sovereignty** — AI recommends, user decides
+5. **Ship complete things** — Don't leave partial work behind
 
 ## Credits
 
 Inspired by:
-- [gstack](https://github.com/garrytan/gstack) by Garry Tan
-- [oh-my-claudecode](https://github.com/yeachan-heo/oh-my-claudecode) by Yeachan Heo
+- [gstack](https://github.com/garrytan/gstack) by Garry Tan — sprint workflow, safety guardrails, two-pass review
+- [oh-my-claudecode](https://github.com/yeachan-heo/oh-my-claudecode) by Yeachan Heo — model routing, orchestration, autonomous execution
