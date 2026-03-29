@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Hyperstack — Claude Code skill installer
+# Usage: ./setup [--hooks] [--uninstall]
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SKILLS_DIR="${HOME}/.claude/skills"
+LINK_NAME="hyperstack"
+HOOKS_SRC="${SCRIPT_DIR}/hooks/hooks.json"
+
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+CYAN='\033[0;36m'
+NC='\033[0m'
+
+install_hooks=false
+uninstall=false
+
+for arg in "$@"; do
+    case "$arg" in
+        --hooks) install_hooks=true ;;
+        --uninstall) uninstall=true ;;
+        --help|-h)
+            echo "Usage: ./setup [--hooks] [--uninstall]"
+            echo "  --hooks      Also install Claude Code hooks (safety check, pre-compact)"
+            echo "  --uninstall  Remove symlink and hooks"
+            exit 0
+            ;;
+    esac
+done
+
+if [ "$uninstall" = true ]; then
+    echo -e "${YELLOW}Uninstalling Hyperstack...${NC}"
+    rm -f "${SKILLS_DIR}/${LINK_NAME}"
+    echo -e "${GREEN}Done. Symlink removed.${NC}"
+    exit 0
+fi
+
+# Create skills directory if needed
+mkdir -p "${SKILLS_DIR}"
+
+# Create or update symlink
+if [ -L "${SKILLS_DIR}/${LINK_NAME}" ]; then
+    rm "${SKILLS_DIR}/${LINK_NAME}"
+fi
+ln -sf "${SCRIPT_DIR}" "${SKILLS_DIR}/${LINK_NAME}"
+echo -e "${GREEN}Linked:${NC} ${SKILLS_DIR}/${LINK_NAME} → ${SCRIPT_DIR}"
+
+# Optional: install hooks
+if [ "$install_hooks" = true ]; then
+    CLAUDE_DIR="${HOME}/.claude"
+    mkdir -p "${CLAUDE_DIR}"
+    TARGET="${CLAUDE_DIR}/hooks.json"
+
+    if [ -f "${TARGET}" ]; then
+        echo -e "${YELLOW}Warning:${NC} ${TARGET} already exists."
+        echo "  Hyperstack hooks are at: ${HOOKS_SRC}"
+        echo "  Merge manually or backup your existing hooks first."
+    else
+        cp "${HOOKS_SRC}" "${TARGET}"
+        echo -e "${GREEN}Hooks installed:${NC} ${TARGET}"
+    fi
+fi
+
+echo ""
+echo -e "${CYAN}Hyperstack installed. Available skills:${NC}"
+echo ""
+echo "  /hyperstack:plan          Architecture planning"
+echo "  /hyperstack:review        Two-pass code review"
+echo "  /hyperstack:investigate   Root-cause debugging"
+echo "  /hyperstack:ship          Test + commit + PR pipeline"
+echo "  /hyperstack:autopilot     Autonomous execution loop"
+echo "  /hyperstack:guard         Safety guardrails"
+echo "  /hyperstack:focus         Scope-lock edits to specific paths"
+echo "  /hyperstack:retro         Retrospective + pattern extraction"
+echo ""
+echo -e "${CYAN}Add this to your project's CLAUDE.md:${NC}"
+echo ""
+echo '  ## Hyperstack Skills'
+echo '  Available: /hyperstack:plan, /hyperstack:review, /hyperstack:investigate,'
+echo '  /hyperstack:ship, /hyperstack:autopilot, /hyperstack:guard, /hyperstack:focus,'
+echo '  /hyperstack:retro'
+echo ""

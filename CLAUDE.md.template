@@ -1,0 +1,27 @@
+# Hyperstack — Claude Code Skills
+
+## Available Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `/hyperstack:plan` | Architecture planning — structured spec before coding |
+| `/hyperstack:review` | Two-pass code review (CRITICAL + INFORMATIONAL) |
+| `/hyperstack:investigate` | Root-cause debugging — no fixes without understanding |
+| `/hyperstack:ship` | Test, commit, push, PR pipeline |
+| `/hyperstack:autopilot` | Autonomous execution loop for well-defined tasks |
+| `/hyperstack:guard` | Safety guardrails for destructive commands |
+| `/hyperstack:focus` | Scope-lock edits to specific paths |
+| `/hyperstack:retro` | Session retrospective + pattern extraction |
+
+## Workflow
+
+Typical sprint: `/plan` → implement → `/review` → `/ship`
+Autonomous: `/plan` → `/autopilot` → `/review` → `/ship`
+Debugging: `/investigate` → fix → `/review` → `/ship`
+Safety-critical: `/guard` + `/focus` before any of the above
+
+## Model Routing
+
+- **Haiku**: Quick lookups, simple edits, formatting
+- **Sonnet**: Standard implementation, debugging, tests, shipping
+- **Opus**: Architecture, planning, complex analysis, security review

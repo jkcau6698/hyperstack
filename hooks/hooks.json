@@ -1,0 +1,9 @@
+{
+  "hooks": [
+    {
+      "matcher": "Bash",
+      "event": "PreToolUse",
+      "command": "node \"$HOME/.claude/skills/hyperstack/hooks/safety-check.mjs\" \"$TOOL_INPUT\""
+    }
+  ]
+}
